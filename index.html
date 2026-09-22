@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Reverse Hill Climb</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1B2F;
+    --panel:#242440;
+    --coral:#FF6B5B;
+    --yellow:#FFD93D;
+    --mint:#4ECDC4;
+    --violet:#9B8CFF;
+    --paper:#F7F5EF;
+    --line:rgba(247,245,239,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    height:100%;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Poppins',sans-serif;
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    max-width:900px;
+    margin:0 auto;
+  }
+
+  header{
+    padding:14px 18px 10px;
+    text-align:center;
+  }
+  h1{
+    font-family:'Poppins',sans-serif;
+    font-size:clamp(20px,5vw,30px);
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--coral);}
+  .warn{
+    display:inline-block;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--yellow);
+    font-size:12.5px;
+    font-weight:600;
+    padding:6px 14px;
+    border-radius:999px;
+  }
+
+  .hud{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:0 18px 10px;
+    font-family:'Poppins',sans-serif;
+    font-weight:700;
+    font-size:14px;
+  }
+  .hud .stat{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:6px 12px;
+    white-space:nowrap;
+  }
+  .fuel-wrap{
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .fuel-track{
+    flex:1;
+    height:12px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:999px;
+    overflow:hidden;
+  }
+  #fuelBar{
+    height:100%;
+    width:100%;
+    background:linear-gradient(90deg,var(--mint),var(--yellow));
+    transition:width 0.15s linear;
+  }
+
+  #canvasWrap{
+    flex:1;
+    position:relative;
+    margin:0 10px;
+    border-radius:16px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:0 10px 0 rgba(0,0,0,0.25);
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+  }
+
+  #overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(27,27,47,0.88);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    text-align:center;
+    padding:20px;
+  }
+  #overlay h2{
+    font-family:'Poppins',sans-serif;
+    font-size:clamp(24px,6vw,32px);
+    color:var(--yellow);
+    margin:0 0 8px;
+  }
+  #overlay p{
+    color:rgba(247,245,239,0.8);
+    margin:0 0 20px;
+    font-size:15px;
+  }
+  #startOverlay{display:flex;}
+
+  .btn{
+    font-family:'Poppins',sans-serif;
+    font-weight:700;
+    font-size:16px;
+    padding:12px 26px;
+    border-radius:12px;
+    border:none;
+    cursor:pointer;
+    background:var(--yellow);
+    color:var(--ink);
+    box-shadow:0 5px 0 #C9A324;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #C9A324;}
+
+  footer{
+    padding:14px 18px 20px;
+    display:flex;
+    justify-content:center;
+    gap:18px;
+  }
+  .pedal{
+    width:92px;
+    height:92px;
+    border-radius:22px;
+    border:none;
+    font-family:'Poppins',sans-serif;
+    font-weight:800;
+    font-size:14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  .pedal .arrow{font-size:26px;line-height:1;}
+  #gasBtn{
+    background:var(--coral);
+    color:var(--ink);
+    box-shadow:0 6px 0 #C24C40;
+  }
+  #brakeBtn{
+    background:var(--mint);
+    color:var(--ink);
+    box-shadow:0 6px 0 #359e96;
+  }
+  .pedal.active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,0.3) !important;}
+
+  @media (max-width:420px){
+    .pedal{width:78px;height:78px;font-size:12px;}
+    .pedal .arrow{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>REVERSE <span>HILL CLIMB</span></h1>
+    <div class="warn">⚠ controls are flipped — gas reverses, brake goes forward</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat">🛣 <span id="distance">0</span>m</div>
+    <div class="fuel-wrap">
+      <span style="font-size:16px;">⛽</span>
+      <div class="fuel-track"><div id="fuelBar"></div></div>
+    </div>
+    <div class="stat">🏆 <span id="best">0</span>m</div>
+  </div>
+
+  <div id="canvasWrap">
+    <canvas id="game"></canvas>
+
+    <div id="overlay">
+      <h2 id="overTitle">Flipped!</h2>
+      <p id="overText">You went 0m before losing control.</p>
+      <button class="btn" id="retryBtn">Try again</button>
+    </div>
+
+    <div id="startOverlay" style="position:absolute;inset:0;background:rgba(27,27,47,0.88);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;">
+      <h2 style="font-family:'Poppins',sans-serif;font-size:clamp(22px,6vw,30px);color:var(--yellow);margin:0 0 10px;">Everything's backwards</h2>
+      <p style="color:rgba(247,245,239,0.8);margin:0 0 20px;max-width:36ch;font-size:15px;">Hit the <b style="color:var(--coral)">coral pedal</b> and the car reverses. Hit the <b style="color:var(--mint)">mint pedal</b> and it drives forward. Don't flip on the hills, don't run out of fuel.</p>
+      <button class="btn" id="startBtn">Start driving</button>
+    </div>
+  </div>
+
+  <footer>
+    <button class="pedal" id="brakeBtn"><span class="arrow">◀</span>BRAKE<br>(forward)</button>
+    <button class="pedal" id="gasBtn"><span class="arrow">▶</span>GAS<br>(reverses)</button>
+  </footer>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvasWrap');
+
+let W, H, DPR;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = wrap.clientWidth;
+  H = wrap.clientHeight;
+  canvas.width = W*DPR;
+  canvas.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+
+// ---------- terrain ----------
+let seedA, seedB, seedC;
+function newTerrainSeed(){
+  seedA = Math.random()*1000;
+  seedB = Math.random()*1000;
+  seedC = Math.random()*1000;
+}
+function terrainY(x){
+  const base = H*0.62;
+  return base
+    + 70*Math.sin(x*0.0016 + seedA)
+    + 40*Math.sin(x*0.006 + seedB)
+    + 14*Math.sin(x*0.02 + seedC);
+}
+
+// ---------- game state ----------
+const PPM = 12; // pixels per meter
+const WHEEL_BASE = 46;
+const CAR_LIFT = 26;
+const MAX_SPEED = 260;
+const ENGINE_POWER = 210;
+const GRAVITY = 380;
+const FRICTION = 0.992;
+const CRASH_ANGLE = 1.05; // radians ~60deg
+const FUEL_MAX = 100;
+const FUEL_DRAIN_IDLE = 1.6;
+const FUEL_DRAIN_ACTIVE = 3.4;
+const JUMP_ANGLE = 0.16;   // slope steepness that launches the car
+const JUMP_MIN_SPEED = 35; // needs some speed to catch air
+const GRAVITY_AIR = 620;
+
+let car, coins, running, crashed, bestDistance = 0, gasHeld=false, brakeHeld=false, lastTime=0, nextCoinX=0;
+
+function resetCar(){
+  const startY = (terrainY(WHEEL_BASE/2) + terrainY(-WHEEL_BASE/2))/2 - CAR_LIFT;
+  car = { worldX: 0, vx: 0, y: startY, vy: 0, angle: 0, wheelSpin: 0, grounded: true };
+  coins = [];
+  nextCoinX = 300;
+  crashed = false;
+  running = true;
+  document.getElementById('fuelBar').style.width = '100%';
+  car.fuel = FUEL_MAX;
+}
+
+function fullReset(){
+  newTerrainSeed();
+  resetCar();
+  document.getElementById('overlay').style.display = 'none';
+}
+
+// ---------- coins ----------
+function maybeSpawnCoins(){
+  while(nextCoinX < car.worldX + W*1.5){
+    coins.push({ x: nextCoinX, collected:false });
+    nextCoinX += 260 + Math.random()*260;
+  }
+}
+
+// ---------- input ----------
+function setGas(v){ gasHeld = v; }
+function setBrake(v){ brakeHeld = v; }
+
+document.getElementById('gasBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); setGas(true); e.target.closest('.pedal').classList.add('active'); });
+document.getElementById('gasBtn').addEventListener('pointerup', e=>{ setGas(false); e.target.closest('.pedal').classList.remove('active'); });
+document.getElementById('gasBtn').addEventListener('pointerleave', e=>{ setGas(false); e.target.closest('.pedal').classList.remove('active'); });
+
+document.getElementById('brakeBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); setBrake(true); e.target.closest('.pedal').classList.add('active'); });
+document.getElementById('brakeBtn').addEventListener('pointerup', e=>{ setBrake(false); e.target.closest('.pedal').classList.remove('active'); });
+document.getElementById('brakeBtn').addEventListener('pointerleave', e=>{ setBrake(false); e.target.closest('.pedal').classList.remove('active'); });
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') setGas(true);
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') setBrake(true);
+});
+window.addEventListener('keyup', e=>{
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') setGas(false);
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') setBrake(false);
+});
+
+// ---------- physics ----------
+function step(dt){
+  if(!running || crashed) return;
+
+  // INVERTED CONTROLS: gas pedal pushes car backward, brake pedal pushes it forward
+  let engineForce = 0;
+  let inputActive = false;
+  if(gasHeld){ engineForce -= ENGINE_POWER; inputActive = true; }
+  if(brakeHeld){ engineForce += ENGINE_POWER; inputActive = true; }
+
+  car.vx += engineForce*dt;
+  car.vx *= Math.pow(FRICTION, dt*60);
+  car.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, car.vx));
+  car.worldX += car.vx*dt;
+  if(car.worldX < 0){ car.worldX = 0; car.vx = 0; }
+  car.wheelSpin += car.vx*dt*0.05;
+
+  const xFront = car.worldX + WHEEL_BASE/2;
+  const xBack = car.worldX - WHEEL_BASE/2;
+  const yFront = terrainY(xFront);
+  const yBack = terrainY(xBack);
+  const slopeAngle = Math.atan2(yFront - yBack, WHEEL_BASE);
+  const groundY = (yFront + yBack)/2 - CAR_LIFT;
+
+  if(car.grounded){
+    car.angle = slopeAngle;
+    car.y = groundY;
+    car.vx -= GRAVITY*Math.sin(slopeAngle)*dt;
+
+    // launch into the air when climbing a steep-enough upward slope
+    const movingRight = car.vx >= 0;
+    const climbingUp = movingRight ? slopeAngle < -JUMP_ANGLE : slopeAngle > JUMP_ANGLE;
+    if(climbingUp && Math.abs(car.vx) > JUMP_MIN_SPEED){
+      car.grounded = false;
+      car.vy = -(130 + Math.abs(car.vx)*0.55);
+    }
+  } else {
+    car.vy += GRAVITY_AIR*dt;
+    car.y += car.vy*dt;
+    // ease the tilt back toward level while airborne
+    car.angle += (0 - car.angle)*Math.min(1, dt*3);
+    if(car.y >= groundY){
+      car.y = groundY;
+      car.vy = 0;
+      car.grounded = true;
+    }
+  }
+
+  // fuel
+  car.fuel -= (inputActive ? FUEL_DRAIN_ACTIVE : FUEL_DRAIN_IDLE) * dt;
+  car.fuel = Math.max(0, car.fuel);
+  document.getElementById('fuelBar').style.width = (car.fuel/FUEL_MAX*100)+'%';
+
+  // coins
+  maybeSpawnCoins();
+  for(const c of coins){
+    if(!c.collected && Math.abs(c.x - car.worldX) < 26){
+      c.collected = true;
+      car.fuel = Math.min(FUEL_MAX, car.fuel + 18);
+    }
+  }
+
+  const dist = Math.round(car.worldX/PPM);
+  document.getElementById('distance').textContent = dist;
+
+  if(Math.abs(car.angle) > CRASH_ANGLE){
+    endRun('Flipped!', `You went ${dist}m before losing control.`);
+  } else if(car.fuel <= 0){
+    endRun('Out of fuel!', `You made it ${dist}m on a full tank.`);
+  }
+}
+
+function endRun(title, text){
+  crashed = true;
+  running = false;
+  const dist = Math.round(car.worldX/PPM);
+  if(dist > bestDistance){
+    bestDistance = dist;
+    document.getElementById('best').textContent = bestDistance;
+  }
+  document.getElementById('overTitle').textContent = title;
+  document.getElementById('overText').textContent = text;
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+// ---------- render ----------
+function render(){
+  ctx.clearRect(0,0,W,H);
+
+  // sky
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0, '#2b2b55');
+  sky.addColorStop(1, '#4a3f78');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,W,H);
+
+  const camX = car.worldX - W*0.32;
+
+  // terrain
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  const step = 8;
+  for(let sx=0; sx<=W; sx+=step){
+    const wx = sx + camX;
+    ctx.lineTo(sx, terrainY(wx));
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  const ground = ctx.createLinearGradient(0,H*0.4,0,H);
+  ground.addColorStop(0, '#4ECDC4');
+  ground.addColorStop(0.15, '#3a9e97');
+  ground.addColorStop(0.16, '#8a5a3c');
+  ground.addColorStop(1, '#5c3a26');
+  ctx.fillStyle = ground;
+  ctx.fill();
+
+  // coins
+  for(const c of coins){
+    if(c.collected) continue;
+    const sx = c.x - camX;
+    if(sx < -30 || sx > W+30) continue;
+    const sy = terrainY(c.x) - 34;
+    ctx.beginPath();
+    ctx.fillStyle = '#FFD93D';
+    ctx.arc(sx, sy, 11, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#C9A324';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // car
+  const carScreenX = car.worldX - camX;
+  const carScreenY = car.y;
+
+  ctx.save();
+  ctx.translate(carScreenX, carScreenY);
+  ctx.rotate(car.angle);
+
+  // body
+  ctx.fillStyle = '#FF6B5B';
+  roundRect(ctx, -32, -18, 64, 26, 8);
+  ctx.fill();
+  ctx.fillStyle = '#F7F5EF';
+  roundRect(ctx, -14, -30, 30, 16, 6);
+  ctx.fill();
+
+  // wheels
+  drawWheel(-WHEEL_BASE/2, 10, car.wheelSpin);
+  drawWheel(WHEEL_BASE/2, 10, car.wheelSpin);
+
+  ctx.restore();
+}
+
+function drawWheel(x,y,spin){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle = '#17172a';
+  ctx.beginPath();
+  ctx.arc(0,0,13,0,Math.PI*2);
+  ctx.fill();
+  ctx.rotate(spin);
+  ctx.strokeStyle = '#9B8CFF';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-9,0); ctx.lineTo(9,0);
+  ctx.moveTo(0,-9); ctx.lineTo(0,9);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+// ---------- loop ----------
+function loop(t){
+  if(!lastTime) lastTime = t;
+  let dt = (t - lastTime)/1000;
+  dt = Math.min(dt, 0.033);
+  lastTime = t;
+  step(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('startBtn').onclick = ()=>{
+  document.getElementById('startOverlay').style.display = 'none';
+  resize();
+  fullReset();
+};
+document.getElementById('retryBtn').onclick = ()=>{
+  resize();
+  fullReset();
+};
+
+resize();
+newTerrainSeed();
+resetCar();
+running = false; // wait for start button
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
