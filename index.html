@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TNEB Pole Sketch Digitizer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Fabric.js v5.3.1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <!-- PDF.js v3.11.174 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- jsPDF v2.5.1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar" role="toolbar" aria-label="Main Toolbar">
+      <div class="topbar-group brand-group">
+        <button id="toggleSidebarBtn" class="icon-btn mobile-only" title="Toggle Symbol Library" aria-label="Toggle Symbol Library">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="1"/>
+              <path d="M3 4l18 16M21 4L3 20"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <span class="brand-title">TNEB Pole Sketch Digitizer</span>
+            <span class="brand-sub">Vector CAD &amp; Vision Workspace</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-group file-group">
+        <input type="file" id="fileInput" accept=".pdf,image/png,image/jpeg,image/webp" hidden />
+        <input type="file" id="jsonImportInput" accept=".json,application/json" hidden />
+
+        <button id="uploadBtn" class="btn btn-secondary" title="Upload PDF or Image (Ctrl+O)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Upload PDF / Image</span>
+        </button>
+
+        <button id="loadSampleBtn" class="btn btn-ghost" title="Load a sample rough TNEB sketch and digitized layout">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="12" y1="12" x2="12" y2="18"/></svg>
+          <span>Sample Sketch</span>
+        </button>
+
+        <button id="aiDigitizeBtn" class="btn btn-primary" title="Analyze uploaded sketch with Gemini AI Vision">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          <span>AI Auto-Digitize</span>
+        </button>
+
+        <button id="apiSettingsBtn" class="icon-btn" title="Gemini API Key &amp; Model Settings" aria-label="API Key Settings">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="topbar-divider"></div>
+
+      <div class="topbar-group edit-group">
+        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+
+        <div class="topbar-divider-sm"></div>
+
+        <button id="zoomOutBtn" class="icon-btn" title="Zoom Out" aria-label="Zoom Out">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <span id="zoomLabel" class="zoom-readout" title="Current Zoom">100%</span>
+        <button id="zoomInBtn" class="icon-btn" title="Zoom In" aria-label="Zoom In">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <button id="zoomResetBtn" class="btn btn-xs btn-ghost" title="Fit / Reset View">Reset</button>
+
+        <div class="topbar-divider-sm"></div>
+
+        <button id="gridToggleBtn" class="btn btn-xs btn-toggle active" title="Toggle Grid &amp; Grid Snap" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+          <span>Grid</span>
+        </button>
+      </div>
+
+      <div class="topbar-group opacity-group" title="Background Sketch Opacity">
+        <label for="bgOpacitySlider" class="slider-label">Sketch</label>
+        <input id="bgOpacitySlider" type="range" min="0" max="100" value="45" />
+        <span id="bgOpacityValue" class="slider-val">45%</span>
+      </div>
+
+      <div class="topbar-group download-group">
+        <div class="dropdown" id="downloadDropdown">
+          <button id="downloadMenuBtn" class="btn btn-dark" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="dropdown-menu" id="downloadMenu" role="menu">
+            <label class="dropdown-checkbox">
+              <input type="checkbox" id="exportIncludeBg" />
+              <span>Include background PDF/image</span>
+            </label>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" data-export="svg" role="menuitem">
+              <span class="exp-badge">SVG</span>
+              <span>Vector Drawing (Editable Text)</span>
+            </button>
+            <button class="dropdown-item" data-export="pdf" role="menuitem">
+              <span class="exp-badge">PDF</span>
+              <span>Printable A4/A3 Vector PDF</span>
+            </button>
+            <button class="dropdown-item" data-export="png3x" role="menuitem">
+              <span class="exp-badge">PNG</span>
+              <span>High-Res 3x Image (WhatsApp)</span>
+            </button>
+            <button class="dropdown-item" data-export="png2x" role="menuitem">
+              <span class="exp-badge">PNG</span>
+              <span>Standard 2x Image</span>
+            </button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" data-export="json" role="menuitem">
+              <span class="exp-badge">JSON</span>
+              <span>Save Project File</span>
+            </button>
+            <button class="dropdown-item" id="importJsonBtn" role="menuitem">
+              <span class="exp-badge">OPEN</span>
+              <span>Load Saved JSON Project</span>
+            </button>
+          </div>
+        </div>
+        <button id="togglePropsBtn" class="icon-btn mobile-only" title="Toggle Properties Panel" aria-label="Toggle Properties Panel">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Engineering Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar: TNEB Symbol Library -->
+      <aside class="sidebar-left" id="leftSidebar" aria-label="TNEB Symbol Library">
+        <div class="panel-header">
+          <h2>TNEB Symbols</h2>
+          <span class="panel-hint">Click or drag to sheet</span>
+        </div>
+
+        <div class="tool-mode-bar">
+          <button id="modeSelectBtn" class="mode-btn active" title="Select &amp; Move Mode (V)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+            <span>Select</span>
+          </button>
+          <button id="modeWireBtn" class="mode-btn" title="Draw LT Wire Line by clicking two points (L)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><line x1="7" y1="17" x2="17" y2="7"/></svg>
+            <span>Draw Wire</span>
+          </button>
+          <button id="modePanBtn" class="mode-btn" title="Pan Canvas (Space + Drag)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            <span>Pan</span>
+          </button>
+        </div>
+
+        <div class="symbol-list" id="symbolLibrary">
+          <div class="symbol-card" draggable="true" data-symbol="transformer" title="Transformer (Cross-lined rectangle)">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 44 30" width="44" height="30" fill="none" stroke="#0f172a" stroke-width="2">
+                <rect x="4" y="4" width="36" height="22"/>
+                <line x1="4" y1="4" x2="40" y2="26"/>
+                <line x1="40" y1="4" x2="4" y2="26"/>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">Transformer</span>
+              <span class="symbol-desc">Cross-lined rectangle</span>
+            </div>
+          </div>
+
+          <div class="symbol-card" draggable="true" data-symbol="agl" title="AGL (Agricultural load — hollow circle)">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="#0f172a" stroke-width="2">
+                <circle cx="18" cy="18" r="12"/>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">AGL</span>
+              <span class="symbol-desc">Hollow circle load</span>
+            </div>
+          </div>
+
+          <div class="symbol-card" draggable="true" data-symbol="oht" title="OHT (Overhead Tank — triangle inside circle)">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="#0f172a" stroke-width="2">
+                <circle cx="18" cy="18" r="13"/>
+                <polygon points="18,8 27,24 9,24"/>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">OHT</span>
+              <span class="symbol-desc">Circle with triangle</span>
+            </div>
+          </div>
+
+          <div class="symbol-card" draggable="true" data-symbol="pole" title="Electric Pole (Filled circle node)">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="7" fill="#0f172a"/>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">Electric Pole</span>
+              <span class="symbol-desc">Filled node</span>
+            </div>
+          </div>
+
+          <div class="symbol-card" draggable="true" data-symbol="wire_line" title="LT Wire Line with centered wire thickness / span number">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 44 30" width="44" height="30" fill="none" stroke="#0f172a" stroke-width="2">
+                <circle cx="5" cy="20" r="2.5" fill="#1d4ed8" stroke="none"/>
+                <line x1="5" y1="20" x2="39" y2="10"/>
+                <circle cx="39" cy="10" r="2.5" fill="#1d4ed8" stroke="none"/>
+                <rect x="13" y="9" width="18" height="10" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+                <text x="22" y="16.5" font-size="7" font-family="sans-serif" fill="#0f172a" text-anchor="middle" stroke="none">30m</text>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">LT Wire Line</span>
+              <span class="symbol-desc">Editable span / gauge</span>
+            </div>
+          </div>
+
+          <div class="symbol-card" draggable="true" data-symbol="text" title="Editable Text Label">
+            <div class="symbol-preview">
+              <svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="#0f172a" stroke-width="2">
+                <path d="M8 9h20M18 9v19M13 28h10"/>
+              </svg>
+            </div>
+            <div class="symbol-meta">
+              <span class="symbol-name">Text Label</span>
+              <span class="symbol-desc">Feeders, notes, legends</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-title">Sheet &amp; Title Block</div>
+          <div class="sheet-controls">
+            <label class="field-inline">
+              <span>Paper</span>
+              <select id="sheetPresetSelect">
+                <option value="A4_L">A4 Landscape</option>
+                <option value="A4_P">A4 Portrait</option>
+                <option value="A3_L" selected>A3 Landscape</option>
+              </select>
+            </label>
+            <button id="editTitleBlockBtn" class="btn btn-secondary btn-full">
+              Edit Title Block / Legend
+            </button>
+            <button id="clearVectorsBtn" class="btn btn-ghost btn-full btn-danger-text">
+              Clear Digitized Layer
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-section pdf-page-section" id="pdfPageControls" hidden>
+          <div class="section-title">PDF Page</div>
+          <div class="pdf-pager">
+            <button id="prevPdfPageBtn" class="btn btn-xs btn-secondary">&larr;</button>
+            <span id="pdfPageIndicator">Page 1 / 1</span>
+            <button id="nextPdfPageBtn" class="btn btn-xs btn-secondary">&rarr;</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Area: Interactive Canvas -->
+      <main class="canvas-stage" id="canvasStage">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="sketchCanvas"></canvas>
+        </div>
+
+        <!-- Bottom Status Bar -->
+        <div class="statusbar">
+          <div class="status-left">
+            <span id="statusMode" class="status-pill">Mode: Select</span>
+            <span id="statusCoords">X: 0, Y: 0</span>
+            <span id="statusCounts">0 objects</span>
+          </div>
+          <div class="status-right">
+            <span class="status-tip">Double-click text or wire number to edit &bull; Drag wire endpoints to snap to poles &bull; Middle-click or Space+Drag to pan</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Properties Panel -->
+      <aside class="sidebar-right" id="rightSidebar" aria-label="Object Properties">
+        <div class="panel-header">
+          <h2>Properties</h2>
+          <span id="selectedTypeBadge" class="type-badge">None</span>
+        </div>
+
+        <div id="noSelectionState" class="empty-props">
+          <p>Select any symbol, wire line, or text label on the canvas to edit its exact dimensions, text, color, rotation, or position.</p>
+          <div class="quick-legend-box">
+            <h3>TNEB Digitizer Tips</h3>
+            <ul>
+              <li><strong>Move Pole:</strong> Snapped wire lines automatically follow attached poles and symbols.</li>
+              <li><strong>Wire Thickness:</strong> Double-click the number centered on any wire line to edit span or gauge.</li>
+              <li><strong>Title Block:</strong> Located at bottom-right of the sheet; click <em>Edit Title Block</em> to update Substation, HP, Feeder &amp; EXLT specs.</li>
+            </ul>
+          </div>
+        </div>
+
+        <form id="propertiesForm" class="props-form" hidden onsubmit="return false;">
+          <div class="prop-group" id="propTextGroup">
+            <label for="propTextInput" id="propTextLabel">Label / Text</label>
+            <textarea id="propTextInput" rows="2" placeholder="Enter text..."></textarea>
+          </div>
+
+          <div class="prop-row">
+            <div class="prop-group" id="propFontSizeGroup">
+              <label for="propFontSize">Font Size</label>
+              <input id="propFontSize" type="number" min="6" max="120" step="1" />
+            </div>
+            <div class="prop-group" id="propStrokeWidthGroup">
+              <label for="propStrokeWidth">Line Width</label>
+              <input id="propStrokeWidth" type="number" min="0.5" max="20" step="0.5" />
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="prop-group">
+              <label for="propStrokeColor">Stroke Color</label>
+              <div class="color-input-wrap">
+                <input id="propStrokeColor" type="color" value="#0f172a" />
+                <input id="propStrokeHex" type="text" value="#0f172a" maxlength="9" />
+              </div>
+            </div>
+            <div class="prop-group" id="propLineStyleGroup">
+              <label for="propLineStyle">Line Style</label>
+              <select id="propLineStyle">
+                <option value="solid">Solid (EXLT)</option>
+                <option value="dashed">Dashed (Proposed)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="prop-group">
+              <label for="propPosX">X Position</label>
+              <input id="propPosX" type="number" step="1" />
+            </div>
+            <div class="prop-group">
+              <label for="propPosY">Y Position</label>
+              <input id="propPosY" type="number" step="1" />
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="prop-group">
+              <label for="propRotation">Rotation (&deg;)</label>
+              <input id="propRotation" type="number" min="-360" max="360" step="1" />
+            </div>
+            <div class="prop-group" id="propScaleGroup">
+              <label for="propScale">Size Scale (%)</label>
+              <input id="propScale" type="number" min="10" max="500" step="5" />
+            </div>
+          </div>
+
+          <div class="prop-actions">
+            <button type="button" id="duplicateObjBtn" class="btn btn-secondary">Duplicate</button>
+            <button type="button" id="deleteObjBtn" class="btn btn-danger">Delete</button>
+          </div>
+          <div class="prop-actions-sm">
+            <button type="button" id="bringFrontBtn" class="btn btn-xs btn-ghost">Bring Forward</button>
+            <button type="button" id="sendBackBtn" class="btn btn-xs btn-ghost">Send Backward</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Settings Modal -->
+  <div class="modal-backdrop" id="apiSettingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="apiModalTitle">AI Vision Settings (Bring Your Own Key)</h3>
+        <button class="icon-btn" id="closeApiModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">
+          Get a free API key at <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer">aistudio.google.com</a>.
+          Your key is stored only in your browser's <code>localStorage</code> and sent directly to Google's Gemini API.
+        </p>
+
+        <div class="form-field">
+          <label for="geminiApiKeyInput">Google Gemini API Key</label>
+          <div class="key-input-row">
+            <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" />
+            <button type="button" id="toggleKeyVisBtn" class="btn btn-xs btn-secondary">Show</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="geminiModelSelect">Gemini Vision Model</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Default)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="clearApiKeyBtn" class="btn btn-ghost btn-danger-text">Clear Key</button>
+        <div class="spacer"></div>
+        <button type="button" id="cancelApiModalBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="saveApiKeyBtn" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Block / Reference Legend Editor Modal -->
+  <div class="modal-backdrop" id="titleBlockModal" hidden role="dialog" aria-modal="true" aria-labelledby="tbModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="tbModalTitle">TNEB Title Block &amp; Reference Legend</h3>
+        <button class="icon-btn" id="closeTbModalBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tb-grid">
+          <div class="form-field">
+            <label for="tbSubstation">Substation Name</label>
+            <input id="tbSubstation" type="text" placeholder="e.g. 110/11kV Perundurai SS" />
+          </div>
+          <div class="form-field">
+            <label for="tbFeeder">Feeder Name</label>
+            <input id="tbFeeder" type="text" placeholder="e.g. 11kV Kanjikoil Feeder" />
+          </div>
+          <div class="form-field">
+            <label for="tbLoadHp">Load (HP)</label>
+            <input id="tbLoadHp" type="text" placeholder="e.g. 7.5 HP AGL + 5 HP" />
+          </div>
+          <div class="form-field">
+            <label for="tbExltSpecs">EXLT Wire Specs</label>
+            <input id="tbExltSpecs" type="text" placeholder="e.g. 4W 7/2.59 ACSR (90m)" />
+          </div>
+          <div class="form-field">
+            <label for="tbLocation">Village / Section</label>
+            <input id="tbLocation" type="text" placeholder="e.g. North Section / O&M" />
+          </div>
+          <div class="form-field">
+            <label for="tbDrawnBy">Drawn By / Date</label>
+            <input id="tbDrawnBy" type="text" placeholder="e.g. AE / O&M" />
+          </div>
+        </div>
+        <label class="dropdown-checkbox tb-show-check">
+          <input type="checkbox" id="tbVisibleCheck" checked />
+          <span>Show Title Block &amp; Legend on sheet</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelTbModalBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="saveTbModalBtn" class="btn btn-primary">Update Title Block</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- App Modules -->
+  <script src="js/symbols.js"></script>
+  <script src="js/sampleSketch.js"></script>
+  <script src="js/aiDigitizer.js"></script>
+  <script src="js/exporter.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
